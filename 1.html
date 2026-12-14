@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘 점심 뭐 먹지? | 점심 메뉴 돌림판</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#f6f7f9; --surface:#fff; --ink:#0f172a; --ink-2:#475569; --ink-3:#94a3b8;
+    --line:#e2e8f0; --brand:#1d4ed8; --brand-2:#0ea5e9; --accent:#f97316;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  nav{position:sticky;top:0;z-index:50;background:rgba(246,247,249,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+  .logo i{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--brand),var(--brand-2));display:inline-block}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:12px;font-weight:600;font-size:15px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-family:inherit;text-decoration:none;
+    transition:transform .08s,box-shadow .12s,background .12s}
+  .btn:hover{box-shadow:var(--shadow)}
+  .btn:active{transform:scale(.95)}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn.primary:hover{background:#1e293b}
+  .btn.accent{background:var(--accent);color:#fff;border-color:var(--accent);font-size:17px;padding:14px 28px}
+  .btn.accent:hover{background:#ea580c}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+  header{padding:40px 0 8px;text-align:center}
+  .tag{display:inline-flex;font-size:13px;font-weight:600;color:var(--brand);background:#e8efff;padding:6px 12px;border-radius:999px}
+  h1{font-size:clamp(28px,5vw,40px);letter-spacing:-.03em;font-weight:800;margin:14px 0 8px}
+  h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),#ef4444);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--ink-2);font-size:15px}
+
+  main{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;padding:32px 0 48px;align-items:start}
+
+  .stage{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;align-items:center;gap:22px}
+  .wheel-box{position:relative;width:100%;max-width:440px;aspect-ratio:1}
+  #wheel{width:100%;height:100%;display:block;border-radius:50%;box-shadow:0 10px 30px rgba(15,23,42,.15)}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;
+    border-left:18px solid transparent;border-right:18px solid transparent;border-top:34px solid var(--ink);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.25));z-index:3}
+  .hub{position:absolute;inset:0;margin:auto;width:22%;height:22%;border-radius:50%;background:var(--surface);
+    border:4px solid var(--ink);display:grid;place-items:center;font-weight:800;font-size:clamp(12px,2.6vw,16px);cursor:pointer;
+    z-index:2;transition:transform .08s;user-select:none}
+  .hub:active{transform:scale(.92)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow)}
+  .panel h2{font-size:16px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .panel h2 small{font-size:12px;color:var(--ink-3);font-weight:600}
+
+  .result{text-align:center;padding:26px 22px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border:none}
+  .result .label{font-size:13px;color:#7dd3fc;font-weight:700;letter-spacing:.08em}
+  .result .menu{font-size:clamp(30px,5vw,40px);font-weight:900;letter-spacing:-.03em;margin:8px 0 4px;min-height:1.2em}
+  .result .emoji{font-size:44px;line-height:1;min-height:44px}
+  .result .note{font-size:13px;color:#cbd5e1}
+  .result.pop .menu,.result.pop .emoji{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+  .picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pick{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:14px;font-weight:600}
+  .pick i{width:12px;height:12px;border-radius:4px;flex:none}
+  .pick.win{border-color:var(--accent);background:#fff7ed}
+
+  .pool{display:flex;flex-wrap:wrap;gap:6px}
+  .pool span{font-size:12px;padding:5px 10px;border-radius:999px;background:#f1f5f9;color:var(--ink-2)}
+  .pool span.on{background:#e8efff;color:var(--brand);font-weight:700}
+
+  .history{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink-2)}
+  .history .empty{color:var(--ink-3);font-size:13px}
+  .history div b{color:var(--ink)}
+
+  footer{padding:28px 0 40px;color:var(--ink-3);font-size:13px;text-align:center;border-top:1px solid var(--line)}
+
+  @media (max-width:860px){ main{grid-template-columns:1fr} }
+  @media (max-width:560px){
+    header{padding:28px 0 0}
+    .stage{padding:20px;border-radius:20px}
+    .controls .btn{flex:1}
+    nav .btn span.t{display:none}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a href="https://prosever3254-cyber.github.io/HDportpolio/" class="logo" style="text-decoration:none;color:inherit"><i></i>E-PORTFOLIO</a>
+    <a class="btn primary" href="https://prosever3254-cyber.github.io/HDportpolio/">🏠 <span class="t">메인으로</span></a>
+  </div>
+</nav>
+
+<header class="wrap">
+  <span class="tag">VIBE CODING #1</span>
+  <h1>오늘 점심 <em>뭐 먹지?</em></h1>
+  <p class="sub">직장인 인기 점심 메뉴 30개 중 6개를 무작위로 뽑아 돌림판을 돌립니다.</p>
+</header>
+
+<main class="wrap">
+  <section class="stage">
+    <div class="wheel-box">
+      <div class="pointer"></div>
+      <canvas id="wheel" width="880" height="880"></canvas>
+      <div class="hub" id="hub">START</div>
+    </div>
+    <div class="controls">
+      <button class="btn accent" id="spinBtn">🎯 돌리기</button>
+      <button class="btn" id="resetBtn">🔄 메뉴 리셋</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="panel result" id="result">
+      <div class="label">TODAY'S LUNCH</div>
+      <div class="emoji" id="rEmoji">🍽️</div>
+      <div class="menu" id="rMenu">?</div>
+      <div class="note" id="rNote">돌림판을 돌려 보세요!</div>
+    </div>
+
+    <div class="panel">
+      <h2>이번 판 후보 <small>6 / 30</small></h2>
+      <div class="picks" id="picks"></div>
+    </div>
+
+    <div class="panel">
+      <h2>전체 메뉴 풀 <small>인기 30선</small></h2>
+      <div class="pool" id="pool"></div>
+    </div>
+
+    <div class="panel">
+      <h2>오늘의 기록 <small id="hCount">0회</small></h2>
+      <div class="history" id="history"><span class="empty">아직 결과가 없어요.</span></div>
+    </div>
+  </aside>
+</main>
+
+<footer><div class="wrap">현대제철 화성정비팀 · 전기엔지니어 포트폴리오 — 바이브코딩 결과물 1</div></footer>
+
+<script>
+  // 직장인 인기 점심 메뉴 30선
+  const MENUS = [
+    ['김치찌개','🍲'],['된장찌개','🥘'],['제육볶음','🐷'],['돈까스','🍖'],['짜장면','🍜'],
+    ['짬뽕','🌶️'],['국밥','🍚'],['순대국','🥣'],['칼국수','🍜'],['냉면','🥶'],
+    ['비빔밥','🥗'],['김밥','🍙'],['라면','🍜'],['부대찌개','🥘'],['순두부찌개','🍲'],
+    ['갈비탕','🍖'],['삼계탕','🐔'],['설렁탕','🥛'],['쌀국수','🍜'],['초밥','🍣'],
+    ['우동','🍥'],['카레','🍛'],['햄버거','🍔'],['떡볶이','🌶️'],['백반','🍱'],
+    ['샐러드','🥗'],['파스타','🍝'],['마라탕','🔥'],['닭갈비','🐓'],['서브웨이','🥖']
+  ];
+  const COLORS = ['#1d4ed8','#0ea5e9','#f97316','#10b981','#8b5cf6','#ef4444'];
+
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, C = W/2, R = C - 10;
+
+  let current = [];   // 이번 판 6개
+  let angle = 0;      // 현재 회전각(rad)
+  let spinning = false;
+  let history = [];
+
+  function shuffle6(){
+    const arr = MENUS.slice();
+    for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+    return arr.slice(0,6);
+  }
+
+  function draw(){
+    const n = current.length, seg = Math.PI*2/n;
+    ctx.clearRect(0,0,W,W);
+    ctx.save(); ctx.translate(C,C); ctx.rotate(angle);
+    for(let i=0;i<n;i++){
+      const a0 = -Math.PI/2 + i*seg - seg/2;
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R,a0,a0+seg); ctx.closePath();
+      ctx.fillStyle = COLORS[i%COLORS.length]; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.stroke();
+      // 텍스트
+      ctx.save();
+      ctx.rotate(a0 + seg/2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+      ctx.font = '800 40px Pretendard, sans-serif';
+      const tw = ctx.measureText(current[i][0]).width;
+      ctx.fillText(current[i][0], R - 36, 0);
+      ctx.font = '40px sans-serif';
+      ctx.fillText(current[i][1], R - 36 - tw - 12, 2);
+      ctx.restore();
+    }
+    ctx.restore();
+    // 외곽선
+    ctx.beginPath(); ctx.arc(C,C,R,0,Math.PI*2); ctx.lineWidth = 12; ctx.strokeStyle = '#0f172a'; ctx.stroke();
+  }
+
+  function renderLists(winIdx = -1){
+    document.getElementById('picks').innerHTML = current.map((m,i)=>
+      `<div class="pick ${i===winIdx?'win':''}"><i style="background:${COLORS[i]}"></i>${m[1]} ${m[0]}</div>`).join('');
+    const names = current.map(m=>m[0]);
+    document.getElementById('pool').innerHTML = MENUS.map(m=>
+      `<span class="${names.includes(m[0])?'on':''}">${m[0]}</span>`).join('');
+  }
+
+  function reset(){
+    if(spinning) return;
+    current = shuffle6(); angle = 0;
+    draw(); renderLists();
+    const r = document.getElementById('result');
+    document.getElementById('rEmoji').textContent = '🍽️';
+    document.getElementById('rMenu').textContent = '?';
+    document.getElementById('rNote').textContent = '새 메뉴로 바꿨어요. 돌려 보세요!';
+    r.classList.remove('pop');
+  }
+
+  function spin(){
+    if(spinning) return;
+    spinning = true;
+    spinBtn.disabled = resetBtn.disabled = true;
+    hub.textContent = '...';
+    document.getElementById('rNote').textContent = '두구두구두구...';
+
+    const n = current.length, seg = Math.PI*2/n;
+    const win = Math.floor(Math.random()*n);
+    // 포인터(위쪽) 아래로 win 칸 중앙이 오도록: angle ≡ -win*seg (+ 칸 안 랜덤 오프셋)
+    const jitter = (Math.random()-.5) * seg * 0.7;
+    const base = angle % (Math.PI*2);
+    let target = -win*seg + jitter;
+    let delta = target - base;
+    while(delta < 0) delta += Math.PI*2;
+    delta += Math.PI*2 * (5 + Math.floor(Math.random()*3)); // 5~7바퀴
+    const start = angle, dur = 4200, t0 = performance.now();
+
+    function frame(now){
+      const t = Math.min(1,(now-t0)/dur);
+      const ease = 1 - Math.pow(1-t, 4);
+      angle = start + delta*ease;
+      draw();
+      if(t<1) requestAnimationFrame(frame);
+      else done(win);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function done(win){
+    spinning = false;
+    spinBtn.disabled = resetBtn.disabled = false;
+    hub.textContent = 'AGAIN';
+    const m = current[win];
+    const r = document.getElementById('result');
+    r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
+    document.getElementById('rEmoji').textContent = m[1];
+    document.getElementById('rMenu').textContent = m[0];
+    document.getElementById('rNote').textContent = '오늘 점심은 이걸로 결정! 🎉';
+    renderLists(win);
+
+    const time = new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+    history.unshift(`<div>${time} · <b>${m[1]} ${m[0]}</b></div>`);
+    history = history.slice(0,5);
+    document.getElementById('history').innerHTML = history.join('');
+    document.getElementById('hCount').textContent = (+document.getElementById('hCount').textContent.replace('회','')+1)+'회';
+  }
+
+  const spinBtn = document.getElementById('spinBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const hub = document.getElementById('hub');
+  spinBtn.addEventListener('click', spin);
+  hub.addEventListener('click', spin);
+  resetBtn.addEventListener('click', reset);
+
+  // 폰트 로드 후 다시 그리기
+  reset();
+  if(document.fonts) document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
